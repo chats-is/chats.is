@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus, Search, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChatHeader } from '@/components/chat-header';
 import { MyPrompts } from '@/components/my-prompts';
+import { SearchInput } from '@/components/search-input';
 import { TrendingPrompts } from '@/components/trending-prompts';
 
 const VIEW_TABS = [
@@ -95,15 +95,16 @@ export function PromptsView() {
               </TabsList>
             </Tabs>
 
-            <div className="relative min-w-40 flex-1">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search by name or content"
-                className="rounded-full pl-9"
-              />
-            </div>
+            {/* Keyed by tab, so a term still waiting to be searched is
+                dropped with its tab rather than landing in the other one. */}
+            <SearchInput
+              key={view}
+              value={search}
+              onChange={setSearch}
+              placeholder="Search by name or content"
+              className="min-w-40 flex-1"
+              inputClassName="rounded-full"
+            />
 
             {tag && (
               <button

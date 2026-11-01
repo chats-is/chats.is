@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { type RefObject } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Copy, SquareSparkles } from 'lucide-react';
 
@@ -17,8 +17,8 @@ const NEXT_PAGE_PLACEHOLDER_CARDS = 4;
 /** Everyone's shared prompts plus your own — click one to use it in a new chat.
  *  `scrollRef` is the page's own scroll container, not a container of its own:
  *  infinite scroll has to watch the element that actually scrolls. `search`
- *  comes from the shared toolbar above, and is debounced here before it
- *  reaches the server; `tag` is the one the page is narrowed to, and `onTag`
+ *  comes from the shared toolbar above, already debounced by its search box;
+ *  `tag` is the one the page is narrowed to, and `onTag`
  *  is a card's tag being picked. */
 export function TrendingPrompts({
   active,
@@ -34,12 +34,8 @@ export function TrendingPrompts({
   onTag: (tag: string) => void;
 }) {
   const { copyToClipboard } = useCopyToClipboard();
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  // Already debounced by the toolbar's `SearchInput`.
+  const debouncedSearch = search.trim();
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery(

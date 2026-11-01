@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Pause,
   Play,
-  Search,
   Share2,
   Table,
   Video,
@@ -35,7 +34,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { ChatHeader } from '@/components/chat-header';
 import { GalleryCard, type GalleryCardAction } from '@/components/gallery-card';
 import {
@@ -43,6 +41,7 @@ import {
   GalleryGridSkeleton
 } from '@/components/gallery-skeleton';
 import { PlayDisc } from '@/components/play-disc';
+import { SearchInput } from '@/components/search-input';
 
 /** A card's actions, the same for every kind: for an artifact shared on its
  *  own, its link to copy; a download; and the chat it came from. */
@@ -397,13 +396,10 @@ export function LibraryView() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
 
-  // Debounced: a term is part of the query key, so every keystroke would
-  // otherwise start its own page-one request.
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  // `SearchInput` hands the term on only once typing pauses: a term is part
+  // of the query key, so every keystroke would otherwise start its own
+  // page-one request.
+  const debouncedSearch = search.trim();
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
@@ -434,15 +430,12 @@ export function LibraryView() {
         className="flex-1 overflow-y-auto"
       >
         <div className="mx-auto w-full max-w-5xl space-y-4 p-4">
-          <div className="relative">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name or content"
-              className="rounded-full pl-9"
-            />
-          </div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by name or content"
+            inputClassName="rounded-full"
+          />
 
           {isLoading ? (
             <GalleryGridSkeleton />

@@ -1,6 +1,4 @@
-import { Search } from 'lucide-react';
-
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/search-input';
 import {
   Select,
   SelectContent,
@@ -40,7 +38,8 @@ export function ConsoleFilters({ children }: { children?: React.ReactNode }) {
   return <div className="flex flex-1 items-center gap-2">{children}</div>;
 }
 
-/** The search box a console toolbar opens with. */
+/** The search box a console toolbar opens with. Searches once typing
+ *  pauses, and not mid-composition — see `SearchInput`. */
 export function ConsoleSearch({
   placeholder,
   value,
@@ -51,15 +50,12 @@ export function ConsoleSearch({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="relative max-w-xs flex-1">
-      <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        placeholder={placeholder}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        className="pl-9"
-      />
-    </div>
+    <SearchInput
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      className="max-w-xs flex-1"
+    />
   );
 }
 

@@ -122,12 +122,8 @@ export function MyPrompts({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [formData, setFormData] = useState<PromptFormData>(EMPTY_FORM);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  // Already debounced by the toolbar's `SearchInput`.
+  const debouncedSearch = search.trim();
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery(
