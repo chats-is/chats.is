@@ -7,7 +7,7 @@ import {
   type ReactNode
 } from 'react';
 
-import { type Model } from '@/types';
+import { type ClientModel } from '@/types';
 import { modelMatchesId } from '@/lib/utils';
 
 import { useSystemSettings } from './system-settings-context';
@@ -134,7 +134,7 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   // is on offer alias-aware, the way the server resolves one; a model
   // deleted, disabled or kept from the reader by their tier is not.
   const preferences = useMemo<Preferences>(() => {
-    const resolves = (id: unknown, models: Model[] | undefined) =>
+    const resolves = (id: unknown, models: ClientModel[] | undefined) =>
       typeof id === 'string' &&
       !!id &&
       !!models?.some(model => modelMatchesId(model, id));
@@ -142,7 +142,7 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
     const settle = (
       id: string,
       systemId: string | null | undefined,
-      models: Model[] | undefined
+      models: ClientModel[] | undefined
     ) =>
       resolves(id, models)
         ? id

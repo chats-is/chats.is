@@ -148,6 +148,22 @@ export type Model = {
   providers?: ModelProviderBinding[] | null;
 };
 
+/**
+ * A model as the chat app holds it: stripped of operator settings
+ * (`systemPrompt`, `apiParams`) and backend provider channel bindings.
+ *
+ * Only what the chat UI needs crosses the wire: the model's own fields, its
+ * resolved icon (`image`), and the usable provider types in priority order
+ * (`providerTypes`, deduplicated) — never backend channel IDs, custom names,
+ * priorities, or disabled bindings.
+ */
+export type ClientModel = Omit<
+  Model,
+  'systemPrompt' | 'apiParams' | 'providers'
+> & {
+  providerTypes: ProviderType[];
+};
+
 // ============================================================================
 // What the model server functions accept
 // ============================================================================

@@ -18,6 +18,7 @@ export type User = {
 export type { Chat } from './chat';
 export type { SystemSettings, SystemDefaults } from './system-settings';
 export type {
+  ClientModel,
   Model,
   ModelCapability,
   ModelUIOptions,

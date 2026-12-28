@@ -39,9 +39,7 @@ export function PromptCard({
         icon={
           model ? (
             <ModelIcon
-              image={
-                model.image || model.providers?.[0]?.provider?.image || null
-              }
+              image={model.image || null}
               // On a white disc over a picture, where a dark mark is lost.
               className={cn('size-4', onImage && 'rounded-full bg-white p-0.5')}
             />

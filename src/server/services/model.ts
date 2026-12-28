@@ -65,11 +65,8 @@ export const getAllModels = perRequest(
     return (
       result
         .map(m => {
-          // Every binding, ordered by priority — the ones switched off too.
-          // The first is what the model is presented as, on or off: its name
-          // and icon in the menus, and what the model is told it is. Which of
-          // them a call may reach is a separate question, answered by
-          // `usableCandidates`.
+          // Every binding, ordered by priority. Which of them a call or chat
+          // client may use is answered by `usableCandidates`.
           //
           // Two bindings may share a priority — the form takes any number —
           // and the rows arrive in no promised order, so which provider a
@@ -92,9 +89,7 @@ export const getAllModels = perRequest(
 /**
  * The providers a call may reach for this model, in priority order: the
  * bindings that are on, whose provider is on, each carrying the id it
- * routes to. A model keeps its bindings that are off — the first binding
- * names the model whether or not it can answer — so this is where a call
- * leaves them out.
+ * routes to.
  */
 export function usableCandidates(model: Model): Candidate[] {
   return (model.providers ?? [])

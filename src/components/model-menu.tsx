@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { usePreferences } from '@/contexts/preferences-context';
 import { type UseChatHelpers } from '@ai-sdk/react';
 
-import { type ChatMessage, type Model } from '@/types';
+import { type ChatMessage, type ClientModel } from '@/types';
 import { AUTO_OPTION, REASONING_EFFORT_LABELS } from '@/lib/constant';
 import { chooseValue } from '@/lib/media-settings';
 import { modelMatchesId } from '@/lib/utils';
@@ -25,7 +25,7 @@ export interface ModelMenuProps extends Pick<
   'status'
 > {
   /** Pre-filtered models to display */
-  models: Model[];
+  models: ClientModel[];
   /** Current model value (controlled) */
   modelId: string;
   /** Callback when model changes */

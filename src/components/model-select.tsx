@@ -7,8 +7,8 @@ import {
   Star
 } from 'lucide-react';
 
-import { type Model } from '@/types';
-import { cn, modelMatchesId } from '@/lib/utils';
+import { type ClientModel } from '@/types';
+import { cn, groupModelsByProviderType, modelMatchesId } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -30,11 +30,10 @@ const NO_MODEL = '__none__';
 
 export interface ModelSelectProps {
   /**
-   * The models offered. One group is listed by the provider a call would
-   * reach first; more than one — the entries a prompt is tried on, say — by
-   * their own names.
+   * The models offered. One group is listed by primary provider type; more
+   * than one — the entries a prompt is tried on, say — by their own names.
    */
-  groups: Array<{ label: string; models: Model[] }>;
+  groups: Array<{ label: string; models: ClientModel[] }>;
   /** The model chosen, by id or alias; null or empty for none. */
   value: string | null;
   /** Null for None. */
@@ -65,8 +64,8 @@ export function ModelSelect({
   const models = groups.flatMap(group => group.models);
   const selectedModel = models.find(m => modelMatchesId(m, value));
 
-  // One list is grouped by the provider a call would reach first — the head
-  // of the priority-ordered list; several by their own names.
+  // One list is grouped by the model's primary provider type; several by their
+  // own names.
   const listed =
     groups.length > 1
       ? groups.map(group => ({
@@ -74,27 +73,8 @@ export function ModelSelect({
           label: <span className="font-normal">{group.label}</span>,
           models: group.models
         }))
-      : Object.values(
-          models
-            .filter(m => m.providers?.[0]?.provider)
-            .reduce(
-              (acc, m) => {
-                const provider = m.providers![0].provider!;
-                (acc[provider.id] ??= { provider, models: [] }).models.push(m);
-                return acc;
-              },
-              {} as Record<
-                string,
-                {
-                  provider: NonNullable<
-                    NonNullable<Model['providers']>[number]['provider']
-                  >;
-                  models: Model[];
-                }
-              >
-            )
-        ).map(({ provider, models }) => ({
-          key: provider.id,
+      : groupModelsByProviderType(models).map(group => ({
+          key: group.key,
           label: (
             <>
               <ModelIcon
@@ -102,12 +82,12 @@ export function ModelSelect({
                 // colour of its own, so the group label's muted tone has
                 // to be asked for.
                 className="size-4 text-muted-foreground opacity-45 grayscale"
-                image={provider.image || null}
+                image={group.icon}
               />
-              <span className="font-normal">{provider.name || 'Unknown'}</span>
+              <span className="font-normal">{group.label}</span>
             </>
           ),
-          models
+          models: group.models
         }));
 
   // Ignore empty values (Radix Select fires empty change during hydration)
@@ -134,11 +114,7 @@ export function ModelSelect({
           {selectedModel ? (
             <span className="flex items-center gap-2">
               <ModelIcon
-                image={
-                  selectedModel.image ||
-                  selectedModel.providers?.[0]?.provider?.image ||
-                  null
-                }
+                image={selectedModel.image || null}
                 className="size-4"
               />
               <span className="text-sm font-medium">{selectedModel.name}</span>
@@ -175,7 +151,7 @@ export function ModelSelect({
               >
                 <span className="flex w-full items-start">
                   <ModelIcon
-                    image={m.image || m.providers?.[0]?.provider?.image || null}
+                    image={m.image || null}
                     className="mt-0.5 mr-2 size-4"
                   />
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -221,7 +197,7 @@ function ModelBadges({
   model: m,
   recommended
 }: {
-  model: Model;
+  model: ClientModel;
   recommended: boolean;
 }) {
   if (

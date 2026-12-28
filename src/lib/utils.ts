@@ -1,7 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import { type ChatMessage } from '@/types';
+import { type ChatMessage, type ProviderType } from '@/types';
 import { type DBMessage } from '@/types/message';
+import { PROVIDER_TYPES } from '@/lib/constant';
 
 /**
  * Re-exported rather than reimplemented: shadcn's components now import `cn`
@@ -196,6 +197,48 @@ export function isTtsModel(model: {
   supportsTranscription?: boolean | null;
 }): boolean {
   return model.capability === 'audio' && !model.supportsTranscription;
+}
+
+/** Display label and canonical icon for a provider type. */
+export function providerTypeOf(type: ProviderType | null | undefined) {
+  return type ? (PROVIDER_TYPES.find(t => t.value === type) ?? null) : null;
+}
+
+/**
+ * Group offered models by their primary provider type, preserving arrival
+ * order so menus reflect the admin's display order without exposing backend
+ * channel names or splitting one provider type across multiple channels.
+ */
+export function groupModelsByProviderType<
+  T extends { providerTypes: ProviderType[] }
+>(
+  models: T[]
+): Array<{
+  key: string;
+  label: string;
+  icon: string | null;
+  models: T[];
+}> {
+  const groups = new Map<
+    string,
+    { key: string; label: string; icon: string | null; models: T[] }
+  >();
+  for (const model of models) {
+    const meta = providerTypeOf(model.providerTypes[0]);
+    const key = meta?.value ?? 'other';
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        label: meta?.label ?? 'Other',
+        icon: meta?.icon ?? null,
+        models: []
+      };
+      groups.set(key, group);
+    }
+    group.models.push(model);
+  }
+  return Array.from(groups.values());
 }
 
 /** Format seconds as m:ss for media players; 0:00 for unknown durations. */

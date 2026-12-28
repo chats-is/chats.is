@@ -6,6 +6,7 @@ import {
   formatNumber,
   formatString,
   formatUsd,
+  groupModelsByProviderType,
   parseNumber,
   reportWindowStart
 } from './utils';
@@ -138,5 +139,44 @@ describe('formatLocalTime', () => {
   it('falls back to ISO with no zone, or with one that does not exist', () => {
     expect(formatLocalTime()).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(formatLocalTime('Mars/Olympus_Mons')).toMatch(/^\d{4}-\d\d-\d\dT/);
+  });
+});
+
+describe('groupModelsByProviderType', () => {
+  it('groups by primary provider type in arrival order with canonical label and icon', () => {
+    const models = [
+      { id: 'gpt-5', providerTypes: ['openai', 'azure'] as const },
+      { id: 'claude-4', providerTypes: ['anthropic'] as const },
+      { id: 'gpt-4o', providerTypes: ['openai'] as const },
+      { id: 'gemini-3', providerTypes: ['google'] as const },
+      { id: 'unknown', providerTypes: [] as const }
+    ].map(m => ({ ...m, providerTypes: [...m.providerTypes] }));
+
+    expect(groupModelsByProviderType(models)).toEqual([
+      {
+        key: 'openai',
+        label: 'OpenAI',
+        icon: 'OpenAI',
+        models: [models[0], models[2]]
+      },
+      {
+        key: 'anthropic',
+        label: 'Anthropic',
+        icon: 'Anthropic',
+        models: [models[1]]
+      },
+      {
+        key: 'google',
+        label: 'Google AI',
+        icon: 'Google',
+        models: [models[3]]
+      },
+      {
+        key: 'other',
+        label: 'Other',
+        icon: null,
+        models: [models[4]]
+      }
+    ]);
   });
 });

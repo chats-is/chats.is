@@ -101,9 +101,7 @@ export function ChatPromptForm({
   const searchedModel = selectedModel && {
     modelId: selectedModel.modelId,
     supportsWebSearch: selectedModel.supportsWebSearch,
-    providerTypes: (selectedModel.providers ?? [])
-      .filter(binding => binding.isEnabled && binding.provider?.isEnabled)
-      .map(binding => binding.provider!.type)
+    providerTypes: selectedModel.providerTypes
   };
   const canSearch =
     !!searchedModel &&

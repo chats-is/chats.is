@@ -152,18 +152,12 @@ export function ChatUI({
   );
 
   const displayImage = useMemo(
-    () =>
-      displayDbModel?.image ||
-      displayDbModel?.providers?.[0]?.provider?.image ||
-      null,
+    () => displayDbModel?.image || null,
     [displayDbModel]
   );
 
   const currentImage = useMemo(
-    () =>
-      currentDbModel?.image ||
-      currentDbModel?.providers?.[0]?.provider?.image ||
-      null,
+    () => currentDbModel?.image || null,
     [currentDbModel]
   );
 

@@ -4,6 +4,7 @@ import {
   allowedValues,
   chooseValue,
   defaultValue,
+  modelVocabulary,
   optionLabel,
   optionShape
 } from '@/lib/media-settings';
@@ -114,5 +115,17 @@ describe('optionShape', () => {
     expect(optionShape('aspectRatio', 'auto')).toBe('plain');
     expect(optionShape('aspectRatio', 'wide')).toBe('plain');
     expect(optionShape('aspectRatio', '0:1')).toBe('plain');
+  });
+});
+
+describe('modelVocabulary', () => {
+  it('derives media vocabulary from usable providerTypes', () => {
+    expect(
+      modelVocabulary({ capability: 'image', providerTypes: ['openai'] })
+    ).toBeDefined();
+    expect(
+      modelVocabulary({ capability: 'image', providerTypes: [] })
+    ).toBeUndefined();
+    expect(modelVocabulary(undefined)).toBeUndefined();
   });
 });

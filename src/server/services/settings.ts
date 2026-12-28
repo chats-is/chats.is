@@ -3,7 +3,7 @@ import '@tanstack/react-start/server-only';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { type z } from 'zod';
 
-import { type Model } from '@/types';
+import { type ClientModel } from '@/types';
 import {
   graceDaysOf,
   refundDaysOf,
@@ -22,7 +22,7 @@ import {
 } from '@/lib/constant';
 import { allowsModel, type ModelRestrictionMode } from '@/lib/model-access';
 import { perRequest } from '@/lib/request-cache';
-import { generateUUID } from '@/lib/utils';
+import { generateUUID, providerTypeOf } from '@/lib/utils';
 import { db } from '@/db';
 import { settings } from '@/db/schema';
 import { PublicError } from '@/server/public-error';
@@ -321,34 +321,33 @@ export const getSitePage = perRequest(
 /**
  * A model as a browser may hold it.
  *
- * The catalogue is read with each model's providers attached, and a provider
- * row is where the key lives — encrypted, but this is sent to every page,
- * including a share link opened by someone with no account. So what leaves is
- * named field by field: the provider's identity, which the menus draw, and
- * nothing of how it is reached. The model's system prompt and sampling
- * parameters are the operator's, and the server is the only reader they have.
+ * The catalogue is read with each model's backend provider channels attached,
+ * and those belong strictly to the operator — their keys, names, ids, custom
+ * logos, failover order and disabled bindings never leave the server. What the
+ * chat UI needs instead is the model's own fields, its resolved icon (falling
+ * back to its primary provider type's canonical icon), and the deduplicated
+ * list of usable provider types in priority order for grouping and capability
+ * checks. The model's system prompt and sampling parameters stay on the server.
  */
-function toClientModel(model: Model): Model {
-  const { systemPrompt: _systemPrompt, apiParams: _apiParams, ...rest } = model;
+function toClientModel(
+  model: Awaited<ReturnType<typeof getAllModels>>[number]
+): ClientModel {
+  const {
+    systemPrompt: _systemPrompt,
+    apiParams: _apiParams,
+    providers: _providers,
+    ...rest
+  } = model;
+
+  const providerTypes = Array.from(
+    new Set(usableCandidates(model).map(candidate => candidate.type))
+  );
+  const primaryIcon = providerTypeOf(providerTypes[0])?.icon ?? null;
 
   return {
     ...rest,
-    providers: (model.providers ?? []).map(binding => ({
-      id: binding.id,
-      modelId: binding.modelId,
-      providerId: binding.providerId,
-      priority: binding.priority,
-      isEnabled: binding.isEnabled,
-      provider: binding.provider
-        ? {
-            id: binding.provider.id,
-            name: binding.provider.name,
-            type: binding.provider.type,
-            image: binding.provider.image,
-            isEnabled: binding.provider.isEnabled
-          }
-        : null
-    }))
+    image: rest.image || primaryIcon,
+    providerTypes
   };
 }
 

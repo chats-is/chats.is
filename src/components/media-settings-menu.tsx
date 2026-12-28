@@ -21,7 +21,7 @@ import {
   type LucideIcon
 } from 'lucide-react';
 
-import { type ChatMessage, type Model } from '@/types';
+import { type ChatMessage, type ClientModel } from '@/types';
 import { MEDIA_KIND_LABELS, MEDIA_OPTION_LABELS } from '@/lib/constant';
 import {
   allowedValues,
@@ -33,7 +33,7 @@ import {
   type MediaOptionKey,
   type OptionShape
 } from '@/lib/media-settings';
-import { modelMatchesId } from '@/lib/utils';
+import { groupModelsByProviderType, modelMatchesId } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -147,7 +147,7 @@ function ChoiceItem({
  * Seven of these stacked as panels outgrew the window; as rows they do not.
  *
  * Everything that kind can be set to lives in that one panel — models grouped
- * under the provider that serves them, then a group per generation option.
+ * under the provider type that serves them, then a group per generation option.
  * Options are few and short, and a third level to reach three aspect ratios
  * would cost more in aiming than it saves in height.
  */
@@ -162,7 +162,7 @@ function MediaKind({
 }: {
   icon: React.ReactNode;
   label: string;
-  models: Array<Model>;
+  models: Array<ClientModel>;
   modelId: string | undefined;
   onModelChange: (modelId: string) => void;
   options?: Array<OptionBinding>;
@@ -201,18 +201,10 @@ function MediaKind({
     }
   });
 
-  // Grouped by provider, in the order the models arrive, so a provider that
-  // serves several of them is named once.
-  const byProvider = models.reduce<Array<[string, Array<Model>]>>(
-    (groups, model) => {
-      const name = model.providers?.[0]?.provider?.name ?? 'Other';
-      const group = groups.find(([key]) => key === name);
-      if (group) group[1].push(model);
-      else groups.push([name, [model]]);
-      return groups;
-    },
-    []
-  );
+  // Grouped by primary provider type, in the order the models arrive, so a
+  // provider type serving several models is named once without exposing
+  // backend channel names.
+  const byProviderType = groupModelsByProviderType(models);
 
   return (
     <DropdownMenuSub>
@@ -228,33 +220,27 @@ function MediaKind({
         </span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) w-72 overflow-y-auto">
-        {byProvider.map(([provider, providerModels]) => (
-          <DropdownMenuGroup key={provider}>
+        {byProviderType.map(group => (
+          <DropdownMenuGroup key={group.key}>
             <DropdownMenuLabel className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
-              {/* A fixed slot rather than the icon itself: a provider with no
-                  image would otherwise pull its own heading left of every
+              {/* A fixed slot rather than the icon itself: a group with no
+                  icon would otherwise pull its own heading left of every
                   other line. */}
               <span className="flex size-4 shrink-0 items-center justify-center">
                 <ModelIcon
                   className="size-3.5 text-muted-foreground opacity-45 grayscale"
-                  image={
-                    providerModels[0]?.providers?.[0]?.provider?.image ?? null
-                  }
+                  image={group.icon}
                 />
               </span>
-              {provider}
+              {group.label}
             </DropdownMenuLabel>
-            {providerModels.map(model => (
+            {group.models.map(model => (
               <ChoiceItem
                 key={model.modelId}
                 icon={
                   <ModelIcon
                     className="size-4 shrink-0"
-                    image={
-                      model.image ||
-                      model.providers?.[0]?.provider?.image ||
-                      null
-                    }
+                    image={model.image || null}
                   />
                 }
                 checked={model.modelId === selected?.modelId}

@@ -65,7 +65,8 @@ import { estimateTokens } from '@/lib/token-estimate';
 import {
   convertToChatMessages,
   formatLocalDate,
-  generateUUID
+  generateUUID,
+  providerTypeOf
 } from '@/lib/utils';
 import { authedRequest } from '@/server/middleware';
 import { carriesOnlyOwnFiles } from '@/server/services/blob';
@@ -537,7 +538,7 @@ async function POST({
     // the model carries, follow it verbatim.
     const systemMessage = [
       buildBaseSystemPrompt({
-        provider: dbModel.providers[0]?.provider?.name,
+        provider: providerTypeOf(candidates[0]?.type)?.label,
         modelId,
         // The server's clock, told in the user's zone. Sending their own
         // timestamp would carry their clock's errors with it; sending UTC

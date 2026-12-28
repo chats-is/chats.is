@@ -1,4 +1,4 @@
-import { type Model, type ModelUIOptions, type ProviderType } from '@/types';
+import { type ClientModel, type ModelUIOptions } from '@/types';
 import {
   ASPECT_RATIO_LABELS,
   AUTO_OPTION,
@@ -138,22 +138,17 @@ export function optionShape(key: MediaOptionKey, value: string): OptionShape {
 
 /**
  * What a model's providers can be sent, for `allowedValues` to narrow its
- * options to. Only the providers a call may reach: a binding switched off, or
- * one whose provider is, has no say — it was left in the list to name the
- * model, not to answer for it.
+ * options to. `providerTypes` already contains only the usable providers in
+ * priority order, so disabled bindings have no say.
  *
  * Undefined, not an empty vocabulary, when nothing is known about the
  * providers: `{}` reads as "this provider accepts nothing" and would empty
- * every option, and a model whose bindings are all disabled is the case that
- * gets there.
+ * every option.
  */
 export function modelVocabulary(
-  model: Pick<Model, 'capability' | 'providers'> | undefined
+  model: Pick<ClientModel, 'capability' | 'providerTypes'> | undefined
 ): Vocabulary | undefined {
-  const providerTypes = (model?.providers ?? [])
-    .filter(binding => binding.isEnabled && binding.provider?.isEnabled)
-    .map(binding => binding.provider?.type)
-    .filter((type): type is ProviderType => !!type);
+  const providerTypes = model?.providerTypes ?? [];
   return model && providerTypes.length > 0
     ? vocabularyFor(providerTypes, model.capability)
     : undefined;

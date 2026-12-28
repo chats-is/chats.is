@@ -57,17 +57,18 @@ export const DEFAULT_APP_DESCRIPTION =
 export const SITE_PAGES = ['about', 'terms', 'privacy'] as const;
 
 /**
- * Provider types for the console
+ * Provider types: label and canonical icon, used by both the console and the
+ * chat menus so backend channel details never cross to the user side.
  */
 export const PROVIDER_TYPES = [
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'azure', label: 'Azure OpenAI' },
-  { value: 'google', label: 'Google AI' },
-  { value: 'vertex', label: 'Google Vertex AI' },
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'bedrock', label: 'AWS Bedrock' },
-  { value: 'xai', label: 'xAI' },
-  { value: 'deepseek', label: 'DeepSeek' }
+  { value: 'openai', label: 'OpenAI', icon: 'OpenAI' },
+  { value: 'azure', label: 'Azure OpenAI', icon: 'Azure' },
+  { value: 'google', label: 'Google AI', icon: 'Google' },
+  { value: 'vertex', label: 'Google Vertex AI', icon: 'VertexAI' },
+  { value: 'anthropic', label: 'Anthropic', icon: 'Anthropic' },
+  { value: 'bedrock', label: 'AWS Bedrock', icon: 'Bedrock' },
+  { value: 'xai', label: 'xAI', icon: 'XAI' },
+  { value: 'deepseek', label: 'DeepSeek', icon: 'DeepSeek' }
 ] as const;
 
 /** What the console's usage figures are broken down by. */

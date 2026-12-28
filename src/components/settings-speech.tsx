@@ -69,10 +69,7 @@ export const SettingsSpeech = () => {
               {selectedModel && (
                 <div className="flex items-center">
                   <ModelIcon
-                    image={
-                      selectedModel.image ||
-                      selectedModel.providers?.[0]?.provider?.image
-                    }
+                    image={selectedModel.image}
                     className="mr-2 size-4"
                   />
                   <span>{selectedModel.name}</span>
@@ -84,10 +81,7 @@ export const SettingsSpeech = () => {
             {ttsModels?.map(model => (
               <SelectItem key={model.id} value={model.modelId}>
                 <div className="flex items-center">
-                  <ModelIcon
-                    image={model.image || model.providers?.[0]?.provider?.image}
-                    className="mr-2 size-4"
-                  />
+                  <ModelIcon image={model.image} className="mr-2 size-4" />
                   <div>
                     <div>{model.name}</div>
                     <div className="text-xs text-muted-foreground">

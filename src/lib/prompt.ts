@@ -1,6 +1,10 @@
 import { type Preferences } from '@/contexts/preferences-context';
 
-import { type Model, type ModelCapability, type SystemSettings } from '@/types';
+import {
+  type ClientModel,
+  type ModelCapability,
+  type SystemSettings
+} from '@/types';
 import { type MediaToolsOptions } from '@/types/chat-tools';
 import { AUTO_OPTION } from '@/lib/constant';
 import { type MediaOptionKey } from '@/lib/media-settings';
@@ -79,7 +83,7 @@ export function promptMediaKinds(
 export function fitsMediaKind(
   kind: MediaKind,
   model: Pick<
-    Model,
+    ClientModel,
     | 'capability'
     | 'supportsImageEdit'
     | 'supportsImageToVideo'
@@ -111,7 +115,10 @@ type ModelLists = Pick<
 >;
 
 /** The models on offer an entry can use. */
-export function mediaKindModels(lists: ModelLists, kind: MediaKind): Model[] {
+export function mediaKindModels(
+  lists: ModelLists,
+  kind: MediaKind
+): ClientModel[] {
   return [
     ...lists.imageModels,
     ...lists.videoModels,
@@ -193,7 +200,7 @@ export function choosePromptSettings(
 export function findModel(
   lists: ModelLists,
   modelId: string | null | undefined
-): Model | undefined {
+): ClientModel | undefined {
   if (!modelId) return undefined;
   return [
     ...lists.chatModels,

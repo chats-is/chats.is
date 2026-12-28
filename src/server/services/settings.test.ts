@@ -32,6 +32,7 @@ beforeAll(async () => {
     id: 'p1',
     name: 'Primary',
     type: 'openai',
+    image: 'https://channel.internal.example/logo.png',
     apiKey: 'CIPHERTEXT-OF-THE-KEY',
     baseUrl: 'https://gateway.internal.example/v1',
     apiOptions: { organization: 'org-secret' },
@@ -56,28 +57,140 @@ afterAll(async () => {
 });
 
 describe('getSystemSettings', () => {
-  it('names the provider a menu draws, and nothing of how it is reached', async () => {
+  it('exposes only usable provider types and never backend channel details', async () => {
     const settings = await getSystemSettings();
     const [model] = settings.chatModels;
 
-    expect(model.providers?.[0]?.provider).toEqual({
-      id: 'p1',
-      name: 'Primary',
-      type: 'openai',
-      image: null,
-      isEnabled: true
-    });
+    expect(model.providerTypes).toEqual(['openai']);
+    expect(model.image).toBe('OpenAI');
+    expect('providers' in model).toBe(false);
 
     const wire = JSON.stringify(settings);
     for (const secret of [
       'CIPHERTEXT-OF-THE-KEY',
       'gateway.internal.example',
+      'channel.internal.example',
       'org-secret',
       'OPERATOR-ONLY PROMPT',
+      'Primary',
+      '"p1"',
+      '"b1"',
+      'providerId',
       'apiKey',
       'apiParams'
     ]) {
       expect(wire).not.toContain(secret);
+    }
+  });
+
+  it('prefers the model icon over the primary provider type fallback icon', async () => {
+    await h.db.insert(schema.models).values({
+      id: 'm-custom-icon',
+      name: 'Custom Icon Model',
+      modelId: 'gpt-custom-icon',
+      capability: 'chat',
+      image: 'Claude.Color',
+      isEnabled: true
+    });
+    await h.db.insert(schema.modelProviders).values({
+      id: 'b-custom-icon',
+      modelId: 'gpt-custom-icon',
+      providerId: 'p1',
+      isEnabled: true
+    });
+
+    try {
+      const settings = await getSystemSettings();
+      const custom = settings.chatModels.find(
+        m => m.modelId === 'gpt-custom-icon'
+      );
+      expect(custom?.image).toBe('Claude.Color');
+      expect(custom?.providerTypes).toEqual(['openai']);
+    } finally {
+      await h.db
+        .delete(schema.models)
+        .where(eq(schema.models.id, 'm-custom-icon'));
+    }
+  });
+
+  it('deduplicates usable provider types in priority order and skips disabled bindings', async () => {
+    await h.db.insert(schema.providers).values([
+      {
+        id: 'p-disabled',
+        name: 'Disabled Anthropic',
+        type: 'anthropic',
+        apiKey: 'k',
+        isEnabled: false
+      },
+      {
+        id: 'p-openai-2',
+        name: 'Backup OpenAI',
+        type: 'openai',
+        apiKey: 'k',
+        isEnabled: true
+      },
+      {
+        id: 'p-azure',
+        name: 'Azure East',
+        type: 'azure',
+        apiKey: 'k',
+        isEnabled: true
+      }
+    ]);
+    await h.db.insert(schema.models).values({
+      id: 'm-multi',
+      name: 'Multi',
+      modelId: 'gpt-multi',
+      capability: 'chat',
+      isEnabled: true
+    });
+    await h.db.insert(schema.modelProviders).values([
+      {
+        id: 'b-m0',
+        modelId: 'gpt-multi',
+        providerId: 'p-disabled',
+        priority: 0,
+        isEnabled: true
+      },
+      {
+        id: 'b-m1',
+        modelId: 'gpt-multi',
+        providerId: 'p1',
+        priority: 1,
+        isEnabled: true
+      },
+      {
+        id: 'b-m2',
+        modelId: 'gpt-multi',
+        providerId: 'p-openai-2',
+        priority: 2,
+        isEnabled: true
+      },
+      {
+        id: 'b-m3',
+        modelId: 'gpt-multi',
+        providerId: 'p-azure',
+        priority: 3,
+        isEnabled: true
+      }
+    ]);
+
+    try {
+      const settings = await getSystemSettings();
+      const multi = settings.chatModels.find(m => m.modelId === 'gpt-multi');
+      expect(multi?.providerTypes).toEqual(['openai', 'azure']);
+      expect(multi?.image).toBe('OpenAI');
+    } finally {
+      await h.db.delete(schema.models).where(eq(schema.models.id, 'm-multi'));
+      await h.db
+        .delete(schema.providers)
+        .where(eq(schema.providers.id, 'p-disabled'));
+      await h.db
+        .delete(schema.providers)
+        .where(eq(schema.providers.id, 'p-openai-2'));
+      await h.db
+        .delete(schema.providers)
+        .where(eq(schema.providers.id, 'p-azure'));
     }
   });
 });
