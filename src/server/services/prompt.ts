@@ -12,10 +12,12 @@ import {
   type promptUpdateSchema
 } from '@/types/prompt';
 import { fitsMediaKind, promptMediaKinds } from '@/lib/prompt';
+import { ownerOfStorageUrl } from '@/lib/storage';
 import { generateUUID } from '@/lib/utils';
 import { db } from '@/db';
 import { models, prompts } from '@/db/schema';
 import { PublicError } from '@/server/public-error';
+import { removeBlobs } from '@/server/services/blob';
 
 // `id` last so the order is total: prompts seeded together share a display
 // order and a creation time, and paging by row offset over an order that
@@ -273,6 +275,13 @@ export async function updatePrompt(
     throw new Response('You can only edit your own prompts', { status: 403 });
   }
   await writePromptFields(input, prompt);
+  if (
+    input.image !== undefined &&
+    prompt.image &&
+    prompt.image !== input.image
+  ) {
+    await removeBlobs(userId, [prompt.image]);
+  }
 }
 
 /** One prompt as the console edits it, whoever owns it, read at the moment
@@ -289,6 +298,14 @@ export async function adminUpdatePrompt(
 ) {
   const prompt = await getPromptByIdOrThrow(input.id);
   await writePromptFields(input, prompt);
+  if (
+    input.image !== undefined &&
+    prompt.image &&
+    prompt.image !== input.image
+  ) {
+    const ownerId = ownerOfStorageUrl(prompt.image) ?? prompt.userId;
+    if (ownerId) await removeBlobs(ownerId, [prompt.image]);
+  }
 }
 
 export async function deletePrompt(userId: string, id: string) {
@@ -299,9 +316,16 @@ export async function deletePrompt(userId: string, id: string) {
     });
   }
   await db.delete(prompts).where(eq(prompts.id, id));
+  if (prompt.image) {
+    await removeBlobs(userId, [prompt.image]);
+  }
 }
 
 export async function adminDeletePrompt(id: string) {
-  await getPromptByIdOrThrow(id);
+  const prompt = await getPromptByIdOrThrow(id);
   await db.delete(prompts).where(eq(prompts.id, id));
+  if (prompt.image) {
+    const ownerId = ownerOfStorageUrl(prompt.image) ?? prompt.userId;
+    if (ownerId) await removeBlobs(ownerId, [prompt.image]);
+  }
 }

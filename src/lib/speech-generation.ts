@@ -6,15 +6,16 @@ import {
   type Candidate,
   type Model,
   type Provider,
-  type ProviderRequest
+  type ProviderRequest,
+  type StoredFile
 } from '@/types';
-import { uploadGeneratedMedia, type StoredMedia } from '@/lib/media-upload';
 import { modalityTokens } from '@/lib/modality-tokens';
 import { getSpeechModel, runWithProviderFailover } from '@/lib/provider';
 import { providerRequestsOf } from '@/lib/provider-request';
 import { defaultVoice } from '@/lib/provider-vocab';
+import { uploadServerFile } from '@/lib/storage';
 
-export type SpeechGenerationResult = StoredMedia & {
+export type SpeechGenerationResult = StoredFile & {
   characters: number;
   /** The words read and the audio spoken, in tokens, where the provider
    *  counts them (see `speechTokens`). */
@@ -98,10 +99,10 @@ export async function generateAndStoreSpeech(args: {
     }
   );
 
-  const stored = await uploadGeneratedMedia({
+  const stored = await uploadServerFile({
     userId,
-    kind: 'generate-audios',
-    buffer: Buffer.from(result.audio.base64, 'base64'),
+    folder: 'generate-audios',
+    data: Buffer.from(result.audio.base64, 'base64'),
     mediaType: result.audio.mediaType,
     ext: AUDIO_EXTENSIONS[result.audio.mediaType] ?? 'mp3'
   });

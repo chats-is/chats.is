@@ -63,9 +63,7 @@ Configuration is a local `.env`, and `.env.example` lists every variable. Four a
 `DATABASE_URL`, `AUTH_SECRET`, `APP_SECRET` (it encrypts provider keys at rest) and
 `BLOB_READ_WRITE_TOKEN`. The rest are optional — `REDIS_URL` turns on resumable streams, and each login
 method stays off until enabled. The payment processors' keys (`STRIPE_*`, `PADDLE_*`, `LEMONSQUEEZY_*`) are only keys:
-the subscriptions feature is switched by the console setting `subscriptions.enabled`, never an environment variable. Variables the browser reads are prefixed `VITE_` and declared
-separately in `src/lib/env.public.ts`, apart from the server schema in `src/lib/env.ts`; today that is
-`VITE_UPLOAD_PATH`, the blob prefix uploads are written under, which defaults to `uploads`. A fresh install has no providers, models or quotas, so the first account, which
+the subscriptions feature is switched by the console setting `subscriptions.enabled`, never an environment variable. Object storage defaults to Vercel Blob (`STORAGE_PROVIDER=vercel-blob`, `STORAGE_PREFIX=uploads`) and also supports Cloudflare R2 / AWS S3 (`STORAGE_PROVIDER=r2` or `s3` with `S3_*` variables). A fresh install has no providers, models or quotas, so the first account, which
 becomes an admin, has to add them in `/console` before anything can answer — and a
 quota is required: a user with no quota of their own, no plan that carries one, and
 no default set for the install is refused.

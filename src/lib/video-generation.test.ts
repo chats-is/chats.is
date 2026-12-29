@@ -77,8 +77,8 @@ vi.mock('@/lib/video-usage', () => ({
   extractVideoTokens: () => undefined
 }));
 
-// media-upload pulls in @/lib/env at load; stub it and return a fake blob.
-vi.mock('@/lib/media-upload', () => ({ uploadGeneratedMedia: uploadMock }));
+// storage pulls in @/lib/env at load; stub it and return a fake stored file.
+vi.mock('@/lib/storage', () => ({ uploadServerFile: uploadMock }));
 
 // The length read from a video file, for the paths that report none.
 vi.mock('@/lib/media-duration', () => ({
@@ -702,7 +702,7 @@ describe('generateAndStoreVideo — Gemini Omni', () => {
       resolution: '360p',
       providerRequests: [{ responseId: 'v1_abc' }]
     });
-    expect(uploadMock.mock.calls[0][0].buffer.toString()).toBe('omni');
+    expect(uploadMock.mock.calls[0][0].data.toString()).toBe('omni');
   });
 
   it('starts from a picture as image-to-video', async () => {

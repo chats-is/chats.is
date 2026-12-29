@@ -27,6 +27,8 @@ vi.mock('@/lib/env', () => ({ env: h.env }));
 
 const { deleteChat } = await import('./chat');
 const { truncateAfter } = await import('./message');
+const { createPrompt, deletePrompt, updatePrompt } = await import('./prompt');
+const { updateProfile } = await import('./user');
 const { carriesOnlyOwnFiles, isOwnBlobUrl } = await import('./blob');
 
 let client: { close?: () => Promise<void> } | undefined;
@@ -66,6 +68,7 @@ beforeEach(async () => {
   // nothing was removed.
   h.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_store_secret';
   h.del.mockClear();
+  await h.db.delete(schema.prompts);
   await h.db.delete(schema.messages);
   await h.db.delete(schema.chats);
   await h.db.delete(schema.users);
@@ -170,6 +173,73 @@ describe('files follow their rows', () => {
     // leave the same rows behind and pass just as well.
     expect(h.del).toHaveBeenCalledOnce();
     expect(await h.db.select().from(schema.chats)).toHaveLength(1);
+  });
+
+  it('removes a replaced avatar when it is the user’s own stored file', async () => {
+    const oldAvatar = `${STORE}/uploads/avatars/${USER}/old.png`;
+    const newAvatar = `${STORE}/uploads/avatars/${USER}/new.png`;
+    await h.db
+      .update(schema.users)
+      .set({ image: oldAvatar })
+      .where(eq(schema.users.id, USER));
+
+    await updateProfile(USER, { image: newAvatar });
+    expect(deleted()).toEqual([oldAvatar]);
+  });
+
+  it('removes an orphaned prompt image on update and delete, but keeps shared ones', async () => {
+    const first = `${STORE}/uploads/prompts/${USER}/one.png`;
+    const second = `${STORE}/uploads/prompts/${USER}/two.png`;
+    const shared = `${STORE}/uploads/prompts/${USER}/shared.png`;
+
+    const p1 = await createPrompt(
+      USER,
+      {
+        name: 'P1',
+        content: 'hello',
+        type: 'chat',
+        needsReference: false,
+        image: first,
+        displayOrder: 0
+      },
+      'private'
+    );
+    const p2 = await createPrompt(
+      USER,
+      {
+        name: 'P2',
+        content: 'hello',
+        type: 'chat',
+        needsReference: false,
+        image: shared,
+        displayOrder: 0
+      },
+      'private'
+    );
+    await createPrompt(
+      USER,
+      {
+        name: 'P3',
+        content: 'hello',
+        type: 'chat',
+        needsReference: false,
+        image: shared,
+        displayOrder: 0
+      },
+      'private'
+    );
+
+    await updatePrompt(USER, { id: p1.id, image: second });
+    expect(deleted()).toEqual([first]);
+
+    h.del.mockClear();
+    await deletePrompt(USER, p1.id);
+    expect(deleted()).toEqual([second]);
+
+    // Still referenced by P3 — must not be removed.
+    h.del.mockClear();
+    await deletePrompt(USER, p2.id);
+    expect(h.del).not.toHaveBeenCalled();
   });
 });
 

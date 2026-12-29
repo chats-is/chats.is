@@ -1,25 +1,6 @@
 import { type ChatMessage } from '@/types';
 
 /**
- * Hosts the media tools are allowed to fetch from. Everything the app stores
- * (generations and uploads) lives in Vercel Blob; restricting fetches to it
- * blocks SSRF via attacker-supplied file parts in user messages (parts are
- * persisted verbatim from the request body, so the conversation allow-list
- * alone is not a trust boundary).
- */
-export function isTrustedMediaUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname.endsWith('.public.blob.vercel-storage.com')
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Shape the conversation so the chat model can both consume its attachments
  * and refer to them, before it is converted to model messages:
  *   - audio/video become a text marker carrying the URL: no chat provider
@@ -72,7 +53,7 @@ export function maskUnsupportedFileParts(
  * uploads and persisted generations) plus successful media tool outputs.
  * Used to allow-list `edit_image` / `transcribe_audio` inputs — the model may
  * only reference media that actually exists in this chat (combined with
- * `isTrustedMediaUrl` as the storage-origin trust boundary).
+ * Callers must still check `isOwnStorageUrl` as the storage-origin trust boundary).
  */
 export function collectConversationMediaUrls(
   messages: ChatMessage[]

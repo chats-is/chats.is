@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { isTrustedMediaUrl } from '@/lib/chat-media-urls';
-
 import { paginationSchema } from './pagination';
 
 /**
@@ -10,13 +8,13 @@ import { paginationSchema } from './pagination';
  */
 export const profileUpdateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  // A picture the user uploaded here. An account that signed in with Google
-  // or GitHub has theirs set by that sign-in, which does not pass through
-  // this. Any address at all would be one the console then loads on every
-  // admin's screen — a request to a host of the user's choosing, from them.
+  // A picture the user uploaded here. Format is checked here; ownership of the
+  // active storage origin is enforced on the server in `updateProfile`.
   image: z
-    .url()
-    .refine(isTrustedMediaUrl, 'Upload a picture to use as your avatar')
+    .url({
+      protocol: /^https$/,
+      error: 'Upload a picture to use as your avatar'
+    })
     .optional()
 });
 

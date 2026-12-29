@@ -7,10 +7,10 @@ import {
   type Model,
   type Provider,
   type ProviderRequest,
-  type ProviderType
+  type ProviderType,
+  type StoredFile
 } from '@/types';
 import { TRANSPARENT_BACKGROUND_PROVIDERS } from '@/lib/constant';
-import { uploadGeneratedMedia, type StoredMedia } from '@/lib/media-upload';
 import { modalityTokens } from '@/lib/modality-tokens';
 import {
   getImageModel,
@@ -20,6 +20,7 @@ import {
 } from '@/lib/provider';
 import { providerRequestsOf } from '@/lib/provider-request';
 import { sentResolution, toRequestParts } from '@/lib/provider-vocab';
+import { uploadServerFile } from '@/lib/storage';
 import { ProviderCannotError } from '@/lib/video-generation';
 
 export type InputImage = {
@@ -68,7 +69,7 @@ function pictureTokens(
   };
 }
 
-export type ImageGenerationResult = StoredMedia & {
+export type ImageGenerationResult = StoredFile & {
   inputTokens?: number;
   outputTokens?: number;
   /** Of those, the pictures read and drawn (see `pictureTokens`). */
@@ -256,10 +257,10 @@ export async function generateAndStoreImage(args: {
   const buffer = Buffer.from(result.imageBase64, 'base64');
   const ext = result.imageMediaType?.split('/')[1] || 'png';
 
-  const stored = await uploadGeneratedMedia({
+  const stored = await uploadServerFile({
     userId,
-    kind: 'generate-images',
-    buffer,
+    folder: 'generate-images',
+    data: buffer,
     mediaType: result.imageMediaType,
     ext
   });

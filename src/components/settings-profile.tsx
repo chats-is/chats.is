@@ -3,8 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Camera, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { uploadFile } from '@/lib/api';
+import { UPLOAD_CONFIG } from '@/lib/constant';
 import { mutating } from '@/lib/mutation';
+import { uploadFile, validateUploadFile } from '@/lib/upload';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { updateProfile } from '@/server/functions/user';
 import { Button } from '@/components/ui/button';
@@ -39,14 +40,9 @@ export const SettingsProfile = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      toast.error('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size should be less than 5MB');
+    const validationError = validateUploadFile(file, 'avatar');
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
@@ -56,10 +52,7 @@ export const SettingsProfile = () => {
     setIsUploading(true);
 
     try {
-      const result = await uploadFile(file, {
-        userId: user!.id,
-        type: 'avatar'
-      });
+      const result = await uploadFile(file, { type: 'avatar' });
 
       if ('error' in result) {
         toast.error(result.error || 'Failed to upload avatar');
@@ -157,7 +150,7 @@ export const SettingsProfile = () => {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
+            accept={UPLOAD_CONFIG.avatar.allowedTypes.join(',')}
             className="hidden"
             onChange={handleFileChange}
             disabled={isUploading || updateProfileMutation.isPending}

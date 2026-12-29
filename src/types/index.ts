@@ -37,6 +37,16 @@ export type {
 } from './provider';
 export type { Result } from './result';
 export type { SharedLink } from './shared-link';
+export { clientUploadRequestSchema, storageProviderIdSchema } from './storage';
+export type {
+  ClientUploadDirective,
+  ClientUploadRequest,
+  GeneratedMediaKind,
+  StorageFolder,
+  StorageProviderId,
+  StoredFile,
+  UploadType
+} from './storage';
 export { artifactTypeSchema } from './artifact';
 export type {
   Artifact,

@@ -10,7 +10,7 @@ import {
   type userSearchSchema
 } from '@/types/user';
 import { db } from '@/db';
-import { accounts, chats, messages, users } from '@/db/schema';
+import { accounts, chats, messages, prompts, users } from '@/db/schema';
 import { PublicError } from '@/server/public-error';
 import { blobUrlsOfMessages, removeBlobs } from '@/server/services/blob';
 import { dayOf, withLock } from '@/server/services/db-utils';
@@ -76,9 +76,22 @@ export async function updateProfile(
   if (input.name !== undefined) updates.name = input.name;
   if (input.image !== undefined) updates.image = input.image;
 
+  let previousImage: string | null = null;
+  if (input.image !== undefined) {
+    const [current] = await db
+      .select({ image: users.image })
+      .from(users)
+      .where(eq(users.id, userId));
+    previousImage = current?.image ?? null;
+  }
+
   if (Object.keys(updates).length > 0) {
     updates.updatedAt = new Date();
     await db.update(users).set(updates).where(eq(users.id, userId));
+  }
+
+  if (previousImage && previousImage !== input.image) {
+    await removeBlobs(userId, [previousImage]);
   }
 
   return { success: true };
@@ -224,13 +237,20 @@ export async function deleteUser(actingUserId: string, id: string) {
   }
 
   // Everything the account owns goes with the row. Its files are not rows,
-  // so they are gathered first: what its messages hold, and its avatar.
+  // so they are gathered first: what its messages, prompts and avatar hold.
   const [account] = await db
     .select({ image: users.image })
     .from(users)
     .where(eq(users.id, id));
+  const userPrompts = await db
+    .select({ image: prompts.image })
+    .from(prompts)
+    .where(eq(prompts.userId, id));
   const urls = await blobUrlsOfMessages(eq(messages.userId, id));
   if (account?.image) urls.push(account.image);
+  for (const prompt of userPrompts) {
+    if (prompt.image) urls.push(prompt.image);
+  }
 
   await db.delete(users).where(eq(users.id, id));
   await removeBlobs(id, urls);

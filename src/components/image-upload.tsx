@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { uploadFile } from '@/lib/api';
+import { type UploadType } from '@/types';
 import { UPLOAD_CONFIG } from '@/lib/constant';
-import { type UploadType } from '@/lib/upload-config';
-import { useCurrentUser } from '@/hooks/use-current-user';
+import { uploadFile, validateUploadFile } from '@/lib/upload';
 import { Label } from '@/components/ui/label';
 import { UploadButton } from '@/components/upload-button';
 
@@ -35,31 +34,23 @@ export function ImageUpload({
   onUploadingChange?: (uploading: boolean) => void;
   disabled?: boolean;
 }) {
-  const { user } = useCurrentUser();
   const [uploading, setUploading] = useState(false);
-  const { allowedTypes, maxSize } = UPLOAD_CONFIG[type];
+  const { allowedTypes } = UPLOAD_CONFIG[type];
   const accepted = allowedTypes.filter(contentType =>
     contentType.startsWith('image/')
   );
 
   const upload = async (file: File) => {
-    if (!accepted.some(contentType => contentType === file.type)) {
-      toast.error(`${file.name} is not an image that can be used here`);
-      return;
-    }
-    if (file.size > maxSize) {
-      toast.error(`Image must be ${maxSize / 1024 / 1024}MB or smaller`);
-      return;
-    }
-    if (!user?.id) {
-      toast.error('Please sign in again to upload');
+    const error = validateUploadFile(file, type);
+    if (error) {
+      toast.error(error);
       return;
     }
 
     setUploading(true);
     onUploadingChange?.(true);
     try {
-      const result = await uploadFile(file, { userId: user.id, type });
+      const result = await uploadFile(file, { type });
       if ('error' in result) {
         toast.error(result.error || 'Upload failed');
         return;

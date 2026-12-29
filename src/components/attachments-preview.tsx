@@ -7,7 +7,7 @@ import {
 import { CircleAlert, Loader2, XCircle } from 'lucide-react';
 
 import { type Attachment } from '@/types';
-import { deleteFile } from '@/lib/api';
+import { deleteFile } from '@/lib/upload';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {

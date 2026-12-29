@@ -1,62 +1,28 @@
 import '@tanstack/react-start/server-only';
 
-import { copy, del } from '@vercel/blob';
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
-import { isTrustedMediaUrl } from '@/lib/chat-media-urls';
 import { UPLOAD_CONFIG } from '@/lib/constant';
-import { env } from '@/lib/env';
-import { publicEnv } from '@/lib/env.public';
+import {
+  copyStoredFile,
+  deleteStoredFiles,
+  isOwnStorageUrl,
+  isUserOwnedFile
+} from '@/lib/storage';
 import { db } from '@/db';
 import { documents, messages, prompts, users } from '@/db/schema';
 
-/**
- * Whether `url` is a file in this install's own blob store.
- *
- * `isTrustedMediaUrl` can only ask whether an address is in *a* Vercel Blob
- * store, because it is shared with the browser and the browser does not know
- * which store is ours. Anyone can have a store. The server does know: the
- * store's id is the fourth part of the token it writes with, and the store
- * answers at that id's subdomain — the SDK reads the id the same way.
- *
- * A token that does not parse leaves the looser check standing rather than
- * refusing every file the app has ever stored.
- */
+/** Whether `url` is a file in this install's own object storage. */
 export function isOwnBlobUrl(url: string): boolean {
-  if (!isTrustedMediaUrl(url)) return false;
-
-  const [, , , storeId = ''] = env.BLOB_READ_WRITE_TOKEN.split('_');
-  if (!storeId) return true;
-
-  return (
-    new URL(url).hostname ===
-    `${storeId.toLowerCase()}.public.blob.vercel-storage.com`
-  );
+  return isOwnStorageUrl(url);
 }
 
 /**
  * Whether `url` is a file of this user's: in our store, at exactly the shape
  * every upload and generation is written to — `{prefix}/{folder}/{userId}/{file}`.
- *
- * The whole path, not "the id appears somewhere in it". A path is made of
- * whatever the uploader named, and an id that merely occurs as a segment says
- * nothing about whose folder the file is in.
  */
 export function isUsersOwnFile(url: string, userId: string): boolean {
-  if (!isOwnBlobUrl(url)) return false;
-
-  const { pathname } = new URL(url);
-  if (/%2f|%5c/i.test(pathname)) return false;
-
-  const prefix = publicEnv.VITE_UPLOAD_PATH
-    ? `/${publicEnv.VITE_UPLOAD_PATH}/`
-    : '/';
-  if (!pathname.startsWith(prefix)) return false;
-
-  const [folder, owner, file, ...rest] = pathname
-    .slice(prefix.length)
-    .split('/');
-  return Boolean(folder && file) && owner === userId && rest.length === 0;
+  return isUserOwnedFile(url, userId);
 }
 
 /**
@@ -69,19 +35,12 @@ export async function copyAsAttachment(
   userId: string
 ): Promise<string> {
   const name = new URL(url).pathname.split('/').pop() ?? 'file';
-  const pathname = [
-    publicEnv.VITE_UPLOAD_PATH,
-    UPLOAD_CONFIG.attachment.folder,
+  return await copyStoredFile({
+    sourceUrl: url,
+    folder: UPLOAD_CONFIG.attachment.folder,
     userId,
-    decodeURIComponent(name)
-  ]
-    .filter(Boolean)
-    .join('/');
-  const copied = await copy(url, pathname, {
-    access: 'public',
-    addRandomSuffix: true
+    filename: decodeURIComponent(name)
   });
-  return copied.url;
 }
 
 /** Whether every file a message carries is one this install stored. */
@@ -132,22 +91,20 @@ export async function blobUrlsOfMessages(
 /**
  * Remove files from storage once the rows that pointed at them are gone.
  *
- * Deleting a chat used to delete its rows and leave its files — public
- * addresses that go on answering for ever, which is not what "remove your data
- * from our servers" says. Called after the rows are deleted, never before: a
- * file with no row is clutter, a row with no file is a broken conversation.
+ * Deleting a chat, prompt or avatar leaves public files behind unless cleaned
+ * up here. Called after the DB rows are updated/deleted, never before: a file
+ * with no row is clutter, a row with no file is a broken reference.
  *
  * Only files this user's own uploads and generations live under are touched,
- * whatever addresses the rows held. And a file something else of theirs still
- * points at is kept — the same attachment can be named by more than one
- * message, and only the last of them to go takes the file with it.
+ * whatever addresses the rows held. And a file something else still points at
+ * is kept — only the last reference to go takes the file with it.
  *
- * Never throws. The deletion the user asked for has already happened; storage
- * being unreachable is a reason to log, not to tell them it failed.
+ * Never throws. The user's action has already succeeded; storage being
+ * unreachable is a reason to log, not to fail the request.
  */
 export async function removeBlobs(userId: string, urls: string[]) {
   try {
-    const own = urls.filter(url => isUsersOwnFile(url, userId));
+    const own = [...new Set(urls.filter(url => isUsersOwnFile(url, userId)))];
     if (own.length === 0) return;
 
     const orphaned: string[] = [];
@@ -184,7 +141,7 @@ export async function removeBlobs(userId: string, urls: string[]) {
     if (orphaned.length > 0) {
       // The text read from a document goes with its file.
       await db.delete(documents).where(inArray(documents.url, orphaned));
-      await del(orphaned);
+      await deleteStoredFiles(orphaned);
     }
   } catch (err) {
     console.error('[blob] failed to remove files:', err);

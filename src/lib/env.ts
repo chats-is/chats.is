@@ -59,8 +59,22 @@ export const env = createEnv({
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().email().optional(),
 
-    // Blob Store
-    BLOB_READ_WRITE_TOKEN: z.string().min(1),
+    // Object Storage
+    STORAGE_PROVIDER: z
+      .enum(['vercel-blob', 's3', 'r2'])
+      .default('vercel-blob'),
+    // Prefix segment every upload and generated media file is written under.
+    STORAGE_PREFIX: z.string().default('uploads'),
+    // Required when STORAGE_PROVIDER=vercel-blob.
+    BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+    // Required when STORAGE_PROVIDER=s3 or r2 (Cloudflare R2, AWS S3, MinIO…).
+    S3_BUCKET: z.string().min(1).optional(),
+    S3_REGION: z.string().min(1).optional(),
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    S3_PUBLIC_URL: z.url({ protocol: /^https$/ }).optional(),
+    S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    S3_FORCE_PATH_STYLE: z.coerce.boolean().default(false),
 
     // Resumable chat streams (optional). When unset, resume is disabled and
     // chat falls back to one-shot streaming. Use an Upstash Redis `rediss://`
@@ -123,8 +137,17 @@ export const env = createEnv({
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
 
-    // Blob Store
+    // Object Storage
+    STORAGE_PROVIDER: process.env.STORAGE_PROVIDER,
+    STORAGE_PREFIX: process.env.STORAGE_PREFIX,
     BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+    S3_BUCKET: process.env.S3_BUCKET,
+    S3_REGION: process.env.S3_REGION,
+    S3_ENDPOINT: process.env.S3_ENDPOINT,
+    S3_PUBLIC_URL: process.env.S3_PUBLIC_URL,
+    S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
+    S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE === 'true',
 
     // Resumable chat streams
     REDIS_URL: process.env.REDIS_URL,

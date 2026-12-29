@@ -9,11 +9,11 @@ import {
   type Provider,
   type ProviderConfig,
   type ProviderRequest,
-  type ProviderType
+  type ProviderType,
+  type StoredFile
 } from '@/types';
 import { decrypt } from '@/lib/crypto';
 import { audioDurationInSeconds } from '@/lib/media-duration';
-import { uploadGeneratedMedia, type StoredMedia } from '@/lib/media-upload';
 import {
   getVideoModel,
   isRetryableProviderError,
@@ -22,6 +22,7 @@ import {
 } from '@/lib/provider';
 import { providerRequestsOf } from '@/lib/provider-request';
 import { sentResolution, toRequestParts } from '@/lib/provider-vocab';
+import { uploadServerFile } from '@/lib/storage';
 import {
   extractVideoDurationSeconds,
   extractVideoTokens
@@ -421,7 +422,7 @@ export async function generateWithOmni(args: {
   };
 }
 
-export type VideoGenerationOutput = StoredMedia & {
+export type VideoGenerationOutput = StoredFile & {
   videoSeconds?: number;
   /** The tokens the provider counted the clip as, where it says, and what
    *  it read, wrote and thought to make it. */
@@ -754,10 +755,10 @@ export async function generateAndStoreVideo(args: {
     }
   );
 
-  const stored = await uploadGeneratedMedia({
+  const stored = await uploadServerFile({
     userId,
-    kind: 'generate-videos',
-    buffer: result.videoBuffer,
+    folder: 'generate-videos',
+    data: result.videoBuffer,
     mediaType: result.videoMediaType,
     ext: 'mp4'
   });

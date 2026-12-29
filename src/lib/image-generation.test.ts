@@ -23,7 +23,7 @@ vi.mock('@/lib/provider', async importOriginal => ({
   ...(await importOriginal<typeof import('./provider')>()),
   getImageModel: vi.fn(() => 'image-model')
 }));
-vi.mock('@/lib/media-upload', () => ({ uploadGeneratedMedia: uploadMock }));
+vi.mock('@/lib/storage', () => ({ uploadServerFile: uploadMock }));
 // Reads the app's secret at load; no key is decrypted here.
 vi.mock('@/lib/crypto', () => ({ decrypt: (s: string) => s }));
 

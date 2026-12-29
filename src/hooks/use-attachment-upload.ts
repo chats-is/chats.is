@@ -1,18 +1,13 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 
-import { type Attachment, type Model } from '@/types';
-import { uploadFile } from '@/lib/api';
-import { UPLOAD_CONFIG } from '@/lib/constant';
+import { type Attachment, type ClientModel } from '@/types';
 import { documentMediaTypeOf } from '@/lib/document';
-import { maxSizeForPathname } from '@/lib/upload-config';
+import { uploadFile, validateUploadFile } from '@/lib/upload';
 import { generateUUID } from '@/lib/utils';
-import { useCurrentUser } from '@/hooks/use-current-user';
 import { type PendingUpload } from '@/components/attachments-preview';
 
 const MAX_ATTACHMENTS = 20;
-
-const ALLOWED_TYPES = new Set<string>(UPLOAD_CONFIG.attachment.allowedTypes);
 
 /**
  * What kinds of file a message can take. An image is worth taking for either
@@ -33,9 +28,9 @@ function canAttach({
 }: {
   supportsVision: boolean;
   mediaGeneration: boolean;
-  imageModels?: Model[];
-  videoModels?: Model[];
-  sttModels?: Model[];
+  imageModels?: ClientModel[];
+  videoModels?: ClientModel[];
+  sttModels?: ClientModel[];
 }) {
   return {
     canAttachImages:
@@ -65,10 +60,6 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  // The upload goes straight to blob storage under this user's own path, which
-  // the token route checks against the session before it signs anything.
-  const { user } = useCurrentUser();
-
   // What already holds a place in the message: attached, or on its way. A
   // failed upload holds none.
   const occupied =
@@ -79,9 +70,8 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
    *  offers, for a file that came some other way. */
   const refusal = useCallback(
     (file: File): string | null => {
-      if (!ALLOWED_TYPES.has(file.type)) {
-        return `${file.name} is not a kind of file a message can carry`;
-      }
+      const baseError = validateUploadFile(file, 'attachment');
+      if (baseError) return baseError;
       if (file.type.startsWith('image/') && !canAttachImages) {
         return `${file.name}: the selected model can’t see images, and no tool can use them`;
       }
@@ -90,13 +80,6 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
       }
       if (file.type.startsWith('video/') && !canAttachVideo) {
         return `${file.name}: no tool can use video`;
-      }
-      // Storage refuses a file over its size only once it has started to
-      // arrive, and says so in bytes; the same limit is checked here first,
-      // and said plainly.
-      const limit = maxSizeForPathname('attachment', file.name);
-      if (file.size > limit) {
-        return `${file.name} is larger than ${limit / 1024 / 1024} MB, the most one file can be`;
       }
       return null;
     },
@@ -125,12 +108,6 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
         return;
       }
 
-      if (!user?.id) {
-        toast.error('Please sign in again to upload');
-        return;
-      }
-      const userId = user.id;
-
       const pending: PendingUpload[] = files.map(file => ({
         id: generateUUID(),
         name: file.name,
@@ -152,7 +129,7 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
             );
 
           const result = await uploadFile(file, {
-            userId,
+            type: 'attachment',
             onProgress: progress => update({ progress }),
             abortSignal: upload.controller.signal
           });
@@ -172,7 +149,7 @@ export function useAttachmentUpload(models: Parameters<typeof canAttach>[0]) {
         })
       );
     },
-    [refusal, occupied, limitMessage, setAttachments, setUploads, user?.id]
+    [refusal, occupied, limitMessage, setAttachments, setUploads]
   );
 
   /** When the message has no room left, says so and answers true. For a

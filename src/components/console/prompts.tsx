@@ -263,6 +263,7 @@ export default function PromptsPage() {
     null
   );
   const [deletePrompt, setDeletePrompt] = useState<AdminPrompt | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [search, setSearch] = useSearchFilter('q', '');
   const [page, setPage] = useSearchFilter('page', 1);
 
@@ -489,6 +490,7 @@ export default function PromptsPage() {
                         hint="JPEG, PNG, GIF or WebP, up to 5MB."
                         value={field.state.value}
                         onChange={field.handleChange}
+                        onUploadingChange={setIsUploadingImage}
                       />
                     )}
                   </form.Field>
@@ -502,14 +504,16 @@ export default function PromptsPage() {
                       type="button"
                       variant="outline"
                       onClick={close}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || isUploadingImage}
                     >
                       Cancel
                     </Button>
                   )}
                 </form.Subscribe>
                 <form.AppForm>
-                  <form.SubmitButton disabled={record.isLoading}>
+                  <form.SubmitButton
+                    disabled={record.isLoading || isUploadingImage}
+                  >
                     {editingPrompt ? 'Save Changes' : 'Create'}
                   </form.SubmitButton>
                 </form.AppForm>

@@ -94,8 +94,8 @@ OAuth callbacks are `{BETTER_AUTH_URL}/api/auth/callback/github` and
 `…/google`; set `BETTER_AUTH_URL` to the origin the app is served from.
 
 Optional: `REDIS_URL` turns on resumable streams (use a low-latency Redis —
-Upstash's pub/sub round-trip is too slow for it), `VITE_UPLOAD_PATH` sets the
-blob prefix for uploads (default `uploads`), and `UMAMI_SCRIPT_URL` /
+Upstash's pub/sub round-trip is too slow for it), `STORAGE_PREFIX` sets the
+storage key prefix for uploads (default `uploads`), and `UMAMI_SCRIPT_URL` /
 `UMAMI_WEBSITE_ID` add analytics.
 
 ### Selling plans
